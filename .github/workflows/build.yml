@@ -11,6 +11,8 @@ jobs:
       image: barichello/godot-ci:4.3
     env:
       HOME: /root
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -38,8 +40,16 @@ jobs:
 
           JAVA_BIN=$(readlink -f "$(command -v javac)")
           JAVA_PATH=$(dirname "$(dirname "$JAVA_BIN")")
-          mkdir -p /root/.config/godot
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_PATH" "$SDK" > /root/.config/godot/editor_settings-4.3.tres
+          CONFIG="[gd_resource type=\"EditorSettings\" format=3]
+
+          [resource]
+          export/android/java_sdk_path = \"$JAVA_PATH\"
+          export/android/android_sdk_path = \"$SDK\"
+          "
+          for DIR in /root/.config/godot /github/home/.config/godot "$HOME/.config/godot"; do
+            mkdir -p "$DIR"
+            printf '%s' "$CONFIG" > "$DIR/editor_settings-4.3.tres"
+          done
           cat /root/.config/godot/editor_settings-4.3.tres
 
       - name: Export APK
