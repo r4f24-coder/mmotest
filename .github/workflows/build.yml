@@ -7,71 +7,34 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
-    env:
-      HOME: /root
-      ANDROID_HOME: /opt/android-sdk
-      ANDROID_SDK_ROOT: /opt/android-sdk
     steps:
       - uses: actions/checkout@v4
 
-      - name: Buat keystore debug
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Pasang build-tools Android
         run: |
-          keytool -genkeypair -v -keystore /tmp/debug.keystore -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US"
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
-      - name: Pasang Android SDK dan atur Godot
-        run: |
-          apt-get update
-          apt-get install -y curl unzip
-          SDK=/opt/android-sdk
-          mkdir -p $SDK/cmdline-tools
-          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q /tmp/cmdtools.zip -d $SDK/cmdline-tools
-          rm -rf $SDK/cmdline-tools/latest
-          mv $SDK/cmdline-tools/cmdline-tools $SDK/cmdline-tools/latest
-          SDKMANAGER=$SDK/cmdline-tools/latest/bin/sdkmanager
-          yes | $SDKMANAGER --sdk_root=$SDK --licenses > /dev/null || true
-          $SDKMANAGER --sdk_root=$SDK "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-
-          JAVA_BIN=$(readlink -f "$(command -v javac)")
-          JAVA_PATH=$(dirname "$(dirname "$JAVA_BIN")")
-
-          cat > /tmp/editor_settings.tres <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_PATH"
-          export/android/android_sdk_path = "$SDK"
-          EOF
-
-          for DIR in /root/.config/godot /github/home/.config/godot "$HOME/.config/godot"; do
-            mkdir -p "$DIR"
-            cp /tmp/editor_settings.tres "$DIR/editor_settings-4.3.tres"
-          done
-
-      - name: Cek isi build-tools
-        run: |
-          ls -la /opt/android-sdk/build-tools/33.0.2 || true
-          /opt/android-sdk/build-tools/33.0.2/zipalign -h 2>&1 | head -n 3 || echo "zipalign gagal"
-          /opt/android-sdk/build-tools/33.0.2/apksigner --version 2>&1 | head -n 3 || echo "apksigner gagal"
-          ls /opt/android-sdk
-          ls /opt/android-sdk/build-tools
-
-      - name: Export APK
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
-        run: |
-          mkdir -p build
-          godot --headless --verbose --import || true
-          godot --headless --verbose --export-debug "Android" build/game.apk
+      - name: Export APK dari Godot
+        uses: firebelley/godot-export@v5.2.1
+        with:
+          godot_executable_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          godot_export_templates_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          relative_project_path: ./
+          archive_output: false
+          relative_export_path: build
+          preset_name: Android
+          debug_mode: true
 
       - uses: actions/upload-artifact@v4
         with:
           name: game-apk
-          path: build/game.apk
+          path: build/
+          if-no-files-found: error
