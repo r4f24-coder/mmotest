@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.3
+    env:
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
 
@@ -19,14 +21,28 @@ jobs:
             -storepass android -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Atur path Java dan Android SDK
+        run: |
+          ls -la /root/.local/share/godot/export_templates/ || true
+          JAVA_BIN=$(readlink -f $(which javac))
+          JAVA_HOME_PATH=$(dirname $(dirname "$JAVA_BIN"))
+          mkdir -p /root/.config/godot
+          cat > /root/.config/godot/editor_settings-4.3.tres << EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_PATH"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
       - name: Export APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
-          godot --headless --import || true
           mkdir -p build
+          godot --headless --import || true
           godot --headless --export-debug "Android" build/game.apk
 
       - uses: actions/upload-artifact@v4
