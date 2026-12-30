@@ -53,7 +53,13 @@ jobs:
             cp /tmp/editor_settings.tres "$DIR/editor_settings-4.3.tres"
           done
 
-      - name: Export APK
+      - name: Cek isi build-tools
+        run: |
+          ls -la /opt/android-sdk/build-tools/33.0.2 || true
+          /opt/android-sdk/build-tools/33.0.2/zipalign -h 2>&1 | head -n 3 || echo "zipalign gagal"
+          /opt/android-sdk/build-tools/33.0.2/apksigner --version 2>&1 | head -n 3 || echo "apksigner gagal"
+          ls /opt/android-sdk
+          ls /opt/android-sdk/build-tools
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
