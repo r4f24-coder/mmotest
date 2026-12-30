@@ -52,7 +52,6 @@ jobs:
             mkdir -p "$DIR"
             cp /tmp/editor_settings.tres "$DIR/editor_settings-4.3.tres"
           done
-          cat /root/.config/godot/editor_settings-4.3.tres
 
       - name: Export APK
         env:
@@ -60,9 +59,13 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
+          echo "--- build-tools ---"
+          ls /opt/android-sdk/build-tools
+          echo "--- settings yang ditulis ---"
+          cat /tmp/editor_settings.tres
           mkdir -p build
-          godot --headless --import || true
-          godot --headless --export-debug "Android" build/game.apk
+          godot --headless --verbose --import || true
+          godot --headless --verbose --export-debug "Android" build/game.apk
 
       - uses: actions/upload-artifact@v4
         with:
