@@ -23,10 +23,12 @@ jobs:
 
       - name: Pasang Android SDK dan atur Godot
         run: |
+          apt-get update
+          apt-get install -y curl unzip
           SDK=/opt/android-sdk
           mkdir -p $SDK/cmdline-tools
-          python3 -c "import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', '/tmp/cmdtools.zip')"
-          python3 -m zipfile -e /tmp/cmdtools.zip $SDK/cmdline-tools
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d $SDK/cmdline-tools
           rm -rf $SDK/cmdline-tools/latest
           mv $SDK/cmdline-tools/cmdline-tools $SDK/cmdline-tools/latest
           SDKMANAGER=$SDK/cmdline-tools/latest/bin/sdkmanager
